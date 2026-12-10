@@ -1,4 +1,4 @@
-import os
+import posix as os
 
 _T = b"0" * 36 + b"1" * 220
 _H = b"#" * 128
@@ -188,13 +188,11 @@ def solve(data: bytes) -> bytes:
         else:
             w = c + 1
             bits = g.translate(tr)
-        if len(bits) & 1:
-            bits += b"0"
-        m = len(bits) >> 1
+        m = (len(bits) + 1) >> 1
         hs = w >> 1
         hs1 = hs + 1
         re = int(bits[0::2], 2)
-        ro = int(bits[1::2], 2)
+        ro = int(bits[1::2], 2) << (r & 1)
         if ds:
             br, bc = divmod(ps, st)
             bk = br * w + bc
@@ -222,11 +220,13 @@ def solve(data: bytes) -> bytes:
             steps = 1
             if sp_p == 0:
                 re ^= fs
-                fs = (fs | fs << 1 | fs << hs1 | fs >> hs) & ro
+                u = fs | fs << hs1
+                fs = (u | u >> hs) & ro
                 a, b = fe, fs
             else:
                 ro ^= fs
-                fs = (fs | fs >> 1 | fs >> hs1 | fs << hs) & re
+                u = fs | fs << hs
+                fs = (u | u >> hs1) & re
                 a, b = fs, fe
             if not fs:
                 out.append("-1")
@@ -239,13 +239,17 @@ def solve(data: bytes) -> bytes:
         ans = -1
         while True:
             re ^= a
-            f1 = (a | a << 1 | a << hs1 | a >> hs) & ro
+            u = a | a << hs1
+            f1 = (u | u >> hs) & ro
             ro ^= f1
-            a = (f1 | f1 >> 1 | f1 >> hs1 | f1 << hs) & re
+            u = f1 | f1 << hs
+            a = (u | u >> hs1) & re
             re ^= a
-            f3 = (a | a << 1 | a << hs1 | a >> hs) & ro
+            u = a | a << hs1
+            f3 = (u | u >> hs) & ro
             ro ^= f3
-            a = (f3 | f3 >> 1 | f3 >> hs1 | f3 << hs) & re
+            u = f3 | f3 << hs
+            a = (u | u >> hs1) & re
             if steps + 3 >= manh and (ro & b) != b:
                 ans = pd + steps + (1 if f1 & b else 3)
                 break
@@ -254,13 +258,17 @@ def solve(data: bytes) -> bytes:
             steps += 4
 
             ro ^= b
-            f1 = (b | b >> 1 | b >> hs1 | b << hs) & re
+            u = b | b << hs
+            f1 = (u | u >> hs1) & re
             re ^= f1
-            b = (f1 | f1 << 1 | f1 << hs1 | f1 >> hs) & ro
+            u = f1 | f1 << hs1
+            b = (u | u >> hs) & ro
             ro ^= b
-            f3 = (b | b >> 1 | b >> hs1 | b << hs) & re
+            u = b | b << hs
+            f3 = (u | u >> hs1) & re
             re ^= f3
-            b = (f3 | f3 << 1 | f3 << hs1 | f3 >> hs) & ro
+            u = f3 | f3 << hs1
+            b = (u | u >> hs) & ro
             if steps + 3 >= manh and (re & a) != a:
                 ans = pd + steps + (1 if f1 & a else 3)
                 break
@@ -276,8 +284,6 @@ def main() -> None:
     name = os.listdir("/input")[0]
     fd = os.open("/input/" + name, os.O_RDONLY)
     data = os.read(fd, 1 << 20)
-    while chunk := os.read(fd, 1 << 20):
-        data += chunk
     os.close(fd)
     res = solve(data)
     out_name = name[:-3] + ".out" if name.endswith(".in") else name + ".out"
